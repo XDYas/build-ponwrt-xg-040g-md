@@ -57,26 +57,55 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
+    - name: Check runner hardware
+      run: |
+        echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) ($(nproc) cores)"
+        echo "Memory: $(free -h | awk '/^Mem:/{print $2}')"
+        df -hT / /mnt 2>/dev/null || df -hT
+
     - name: Checkout
       uses: actions/checkout@v4
 
     - name: Initialization environment
+      timeout-minutes: 15
       env:
         DEBIAN_FRONTEND: noninteractive
       run: |
         echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-        sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-        sudo docker image prune --all --force
-        sudo -E apt-get -qq update
-        sudo -E apt-get -qq install ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev libtool lrzsz mkisofs msmtp ninja-build p7zip p7zip-full patch pkgconf python2.7 python3 python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
-        sudo -E apt-get -qq autoremove --purge
-        sudo -E apt-get -qq clean
+        sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu.sources' -delete
+        sudo rm -rf \
+          /usr/share/dotnet /usr/share/swift \
+          /usr/local/lib/android /usr/local/aws* \
+          /usr/local/share/{chromium,powershell,vcpkg} \
+          /opt/{ghc,google,microsoft,az,hostedtoolcache/CodeQL} \
+          /usr/lib/{firefox*,chromium*,jvm}
+        sudo docker image prune --all --force || true
+        APT_OPTS=(-y -qq -o Dpkg::Use-Pty=0 -o Acquire::Retries=3)
+        sudo -E apt-get "${APT_OPTS[@]}" update || {
+          echo "[WARN] apt-get update failed, retrying once..."
+          sleep 5
+          sudo -E apt-get "${APT_OPTS[@]}" update
+        }
+        sudo -E apt-get "${APT_OPTS[@]}" install \
+          7zip ack antlr3 asciidoc autoconf automake autopoint binutils bison \
+          build-essential bzip2 ccache cmake cpio curl device-tree-compiler dos2unix \
+          fakeroot flex gawk gettext genisoimage gcc-multilib g++-multilib git gperf \
+          haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev \
+          libglib2.0-dev libgmp3-dev libgnutls28-dev libltdl-dev libmpc-dev libmpfr-dev \
+          libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool libyaml-dev \
+          lrzsz msmtp ninja-build patch pkgconf python3 python3-cryptography \
+          python3-docutils python3-ply python3-pyelftools python3-requests \
+          python3-setuptools qemu-utils quilt re2c rsync scons sharutils \
+          squashfs-tools subversion swig texinfo unzip vim wget xmlto xxd xz-utils \
+          zlib1g-dev zstd
+        sudo -E apt-get "${APT_OPTS[@]}" autoremove --purge
+        sudo -E apt-get -y -qq clean
         sudo timedatectl set-timezone "$TZ"
         sudo mkdir -p /workdir
-        sudo chown $USER:$GROUPS /workdir
+        sudo chown "$USER:$(id -g)" /workdir
 
     - name: Clone source code
       working-directory: /workdir
@@ -287,6 +316,9 @@ jobs:
         done
         TAG="$(TZ="$TZ" date +%Y-%m-%d-%H-%M-%S-%3N)"
         cd openwrt
+        KERNEL_FILE=$(grep -l '^LINUX_KERNEL_HASH-[0-9]' target/linux/generic/kernel-[0-9]* 2>/dev/null | sort -V | tail -n1 || true)
+        KERNEL_VERSION=$(sed -n 's/^LINUX_KERNEL_HASH-\([0-9][0-9.]*\)[[:space:]]*=.*/\1/p' "$KERNEL_FILE" 2>/dev/null | head -n1 || true)
+        KERNEL_VERSION="${KERNEL_VERSION:-unknown}"
         git fetch -q "$IMMORTALWRT_URL" master:refs/remotes/upstream/immortalwrt
         {
           echo "### 固件产物"
@@ -301,8 +333,9 @@ jobs:
           echo "${APPS:-无}"
           echo ""
           echo "### 源码版本"
-          echo "| 项目 | Commit |"
+          echo "| 项目 | 版本 / Commit |"
           echo "| --- | --- |"
+          echo "| Linux 内核 | ${KERNEL_VERSION} |"
           echo "| ponwrt (pbs05) | $(git rev-parse HEAD) |"
           echo "| code immortalwrt | $(git merge-base HEAD upstream/immortalwrt) |"
           grep '^src-git' feeds.conf.default | while read -r _ NAME _; do
@@ -327,7 +360,7 @@ jobs:
         done
 
     - name: Keep latest 7 workflow runs
-      if: always()
+      if: steps.publish.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
