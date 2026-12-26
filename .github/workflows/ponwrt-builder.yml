@@ -23,13 +23,13 @@ on:
       LuCI补丁:
         type: choice
         required: false
-        default: 应用
+        default: 跳过
         options:
-          - 应用
           - 跳过
+          - 应用
 
 env:
-  REPO_URL: https://github.com/1018ji/ponwrt
+  REPO_URL: https://github.com/pbs05/ponwrt
   REPO_BRANCH: master
   IMMORTALWRT_URL: https://github.com/immortalwrt/immortalwrt
   PONWRT_URL: https://github.com/pbs05/ponwrt
@@ -41,7 +41,7 @@ env:
   # 使用缓存：恢复并保存；只读缓存：只恢复不上传；重新编译：从空缓存编译并保存；不使用缓存：全部关闭
   # 定时或外部触发没有选项，按“使用缓存”处理
   CACHE_MODE: ${{ inputs.Cache || '使用缓存' }}
-  APPLY_LUCI_PATCH: ${{ inputs['LuCI补丁'] || '应用' }}
+  APPLY_LUCI_PATCH: ${{ inputs['LuCI补丁'] || '跳过' }}
   # ccache 默认按编译器文件的修改时间判断编译器是否变化，工具链重新编译后会全部不命中，改为按版本判断
   CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
   CCACHE_MAXSIZE: 3G
@@ -288,7 +288,6 @@ jobs:
         TAG="$(TZ="$TZ" date +%Y-%m-%d-%H-%M-%S-%3N)"
         cd openwrt
         git fetch -q "$IMMORTALWRT_URL" master:refs/remotes/upstream/immortalwrt
-        git fetch -q "$PONWRT_URL" master:refs/remotes/upstream/ponwrt
         {
           echo "### 固件产物"
           echo "| 文件 | 大小 |"
@@ -304,9 +303,8 @@ jobs:
           echo "### 源码版本"
           echo "| 项目 | Commit |"
           echo "| --- | --- |"
-          echo "| 源码 | $(git rev-parse HEAD) |"
+          echo "| ponwrt (pbs05) | $(git rev-parse HEAD) |"
           echo "| code immortalwrt | $(git merge-base HEAD upstream/immortalwrt) |"
-          echo "| code ponwrt | $(git merge-base HEAD upstream/ponwrt) |"
           grep '^src-git' feeds.conf.default | while read -r _ NAME _; do
             echo "| feed ${NAME} | $(git -C "feeds/$NAME" rev-parse HEAD) |"
           done

@@ -1,6 +1,6 @@
 # Nokia XG-040G-MD 完整功能定制版 PonWrt 固件
 
-仅编译 **Nokia XG-040G-MD（UBI）**，基于 Airoha AN7581 平台。构建源码使用 [1018ji/ponwrt](https://github.com/1018ji/ponwrt) 的 `master` 分支与官方 feeds（无第三方源依赖）。
+仅编译 **Nokia XG-040G-MD（UBI）**，基于 Airoha AN7581 平台。构建源码直接拉取官方上游 [pbs05/ponwrt](https://github.com/pbs05/ponwrt) 的 `master` 分支与官方 feeds（无第三方源依赖）。
 
 采用**精简种子 `.config` + `make defconfig` 完整展开**，保留上游完整内核与基础能力，内置主网关常用服务、USB 存储、UPnP、多核中断均衡、外网 WireGuard 兜底及诊断工具。
 
@@ -14,12 +14,12 @@
 | 网络与高可用 | BBR、FullCone NAT、`irqbalance`（多核中断均衡）、`watchcat`（断网自愈）、`nlbwmon`（流量统计）、`banip` |
 | 外网兜底与运维 | `wireguard-tools` + `luci-proto-wireguard`、`luci-app-wol`（远程唤醒）、`ttyd`、`openssh-sftp-server`、`mtr`、`htop`、`nano`、`iperf3`、`tcpdump` |
 | USB 与存储 | 完整保留 USB3、UAS/存储驱动及 `ext4` / `exfat` / `vfat` 文件系统支持 |
-| 界面与菜单 | 默认 Argon 主题（保留 Bootstrap 备用），全量简体中文，保留完整「插件」「诊断」菜单及 DHCPv4 租约主机名编辑 |
+| 界面与菜单 | 默认 Argon 主题（保留 Bootstrap 备用），全量简体中文，保留完整「插件」「诊断」菜单 |
 | 系统调优 | `nf_conntrack_max=65536`、`tcp_timeout_established=1800`；出厂防失联默认 LAN `10.0.10.1`、时区 `Asia/Shanghai` 与国内 NTP |
 
 ## 编译与下载
 
 1. 进入 **Actions → PonWrt Builder → Run workflow**。
 2. 首次从精简版切换为完整版时，将 **Cache** 选为 **`重新编译`**；日常编译保持 **`使用缓存`**。
-3. 如遇上游 LuCI 更新导致补丁冲突，可将 **LuCI补丁** 选为 **`跳过`** 先行编译。
+3. **LuCI补丁**（旧版 DHCP 租约铅笔编辑）默认 **`跳过`**，防止与新版上游 `immortalwrt/luci` 冲突。
 4. 编译成功后在 **Releases** 下载 `.itb` 固件及 `sha256sums`、`config.buildinfo`。

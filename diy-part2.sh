@@ -10,9 +10,6 @@
 # See /LICENSE for more information.
 #
 
-# Set default LuCI theme to Argon (Bootstrap remains installed as fallback)
-sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci/Makefile
-
 # LuCI status page: CPU per-core usage + Airoha PPE hardware flow table stats
 LUCI_RPC=feeds/luci/modules/luci-base/root/usr/share/rpcd/ucode/luci
 sed -i "s|popen('top -n1[^;]*;|popen('/sbin/cpuusage');|" "$LUCI_RPC"

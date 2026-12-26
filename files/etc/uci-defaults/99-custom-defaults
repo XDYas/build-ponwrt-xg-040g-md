@@ -21,7 +21,13 @@ if uci -q get irqbalance.irqbalance >/dev/null 2>&1; then
 	fi
 fi
 
-# 4. 出厂主机名、时区与国内 NTP 源（仅出厂默认主机名时应用）
+# 4. 默认主题设为 Argon（保留 Bootstrap 备用；仅出厂默认主题为 Bootstrap 时切换）
+if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/bootstrap" ] && [ -d /www/luci-static/argon ]; then
+	uci set luci.main.mediaurlbase='/luci-static/argon'
+	uci commit luci
+fi
+
+# 5. 出厂主机名、时区与国内 NTP 源（仅出厂默认主机名时应用）
 cur_host="$(uci -q get system.@system[0].hostname)"
 case "$cur_host" in
 	OpenWrt|ImmortalWrt|PonWrt|"")
