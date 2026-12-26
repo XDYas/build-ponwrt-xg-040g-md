@@ -27,3 +27,33 @@ else
 	git -C "$feed_dir" apply --check --whitespace=error-all "$@" >&2 || :
 	die "patches conflict or are only partly applied; inspect the feed changes (nothing was reset or discarded)"
 fi
+
+# Register /etc/config/device_aliases in luci-mod-status conffiles (resilient to PKG_RELEASE bumps)
+status_mk="$feed_dir/modules/luci-mod-status/Makefile"
+[ -f "$status_mk" ] || die "missing $status_mk"
+if ! grep -qF '/etc/config/device_aliases' "$status_mk"; then
+	python3 - "$status_mk" <<'PY'
+import sys
+path = sys.argv[1]
+with open(path, 'r', encoding='utf-8') as f:
+    data = f.read()
+marker = 'include ../../luci.mk\n'
+if marker not in data:
+    raise SystemExit(f'cannot find "{marker.strip()}" in {path}')
+block = 'define Package/luci-mod-status/conffiles\n/etc/config/device_aliases\nendef\n\n'
+with open(path, 'w', encoding='utf-8') as f:
+    f.write(data.replace(marker, block + marker, 1))
+PY
+	printf '%s\n' "Registered /etc/config/device_aliases in luci-mod-status/Makefile"
+fi
+
+# Append zh_Hans translations idempotently (resilient to upstream base.po drift)
+po_extra="$patch_dir/device-aliases.zh_Hans.po"
+base_po="$feed_dir/modules/luci-base/po/zh_Hans/base.po"
+if [ -f "$po_extra" ] && [ -f "$base_po" ]; then
+	if ! grep -qF 'msgid "Edit hostname"' "$base_po"; then
+		printf '\n' >> "$base_po"
+		cat "$po_extra" >> "$base_po"
+		printf '%s\n' "Appended zh_Hans translations to luci-base/po/zh_Hans/base.po"
+	fi
+fi

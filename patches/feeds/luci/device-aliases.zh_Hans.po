@@ -1,0 +1,83 @@
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "A valid MAC address is required."
+msgstr "需要有效的 MAC 地址。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Another hostname is being saved."
+msgstr "正在保存其他主机名。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Changes staged. Please Save & Apply."
+msgstr "已暂存，请保存并应用。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Custom hostname editing is unavailable: %s"
+msgstr "自定义主机名编辑暂不可用：%s"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Edit hostname"
+msgstr "编辑主机名"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Original hostname restored. Changes staged; please Save & Apply."
+msgstr "已恢复原主机名，修改已暂存，请保存并应用。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Saving…"
+msgstr "正在保存…"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "The custom hostname record is invalid. Check the configuration before editing."
+msgstr "自定义主机名记录无效，请检查配置后再编辑。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "The hostname has not changed."
+msgstr "名称未更改。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "The hostname is staged, but pending changes could not be displayed. Reconnect and try again."
+msgstr "主机名已暂存，但无法显示配置更改，请恢复连接后重试。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "The hostname must not contain control characters."
+msgstr "主机名不能包含控制字符。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "The hostname must not exceed 32 characters."
+msgstr "主机名最多允许 32 个字符。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "This hostname was changed elsewhere. Reopen the editor before trying again."
+msgstr "此主机名已在其他位置更改，请重新打开编辑后再试。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Unable to confirm the staged hostname. Check pending changes before retrying."
+msgstr "无法确认主机名暂存结果，请检查待应用修改后再试。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Unable to read custom hostnames."
+msgstr "无法读取自定义主机名。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Unable to read pending configuration changes."
+msgstr "无法读取待应用的配置更改。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Unable to stage the hostname: %s"
+msgstr "暂存主机名失败：%s"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Unsupported custom hostname configuration. Update LuCI or check the configuration."
+msgstr "不支持当前自定义主机名配置，请更新 LuCI 或检查配置。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Use only Chinese characters, English letters, digits, spaces, - and _, up to 32 characters. Leave empty to restore the original hostname."
+msgstr "仅支持汉字、英文字母、数字、空格、- 和 _，最多 32 个字符；留空将恢复原主机名。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "Use only Chinese characters, English letters, digits, spaces, - and _."
+msgstr "仅允许汉字、英文字母、数字、空格、- 和 _。"
+
+#: modules/luci-mod-status/htdocs/luci-static/resources/tools/device-aliases.js
+msgid "You do not have permission to edit hostnames."
+msgstr "您没有编辑主机名的权限。"

@@ -11,15 +11,15 @@
 | 底包与镜像 | Initramfs (ZSTD) + SquashFS，保留上游完整内核特性与 `procd-ujail` |
 | PON 与状态 | 保留 `luci-app-pon`、`airoha-pon-debug`、CPU/PON 温度、每核 CPU 及 PPE 硬件流表显示 |
 | 核心业务 | `dnsmasq-full`、`smartdns`、`shunt`、`ddns-scripts-aliyun`、`miniupnpd-nftables`（UPnP）、`vlmcsd` |
-| 网络与高可用 | BBR、FullCone NAT、`irqbalance`（多核中断均衡）、`watchcat`（断网自愈）、`nlbwmon`（流量统计）、`banip` |
+| 网络与高可用 | BBR、FullCone NAT、OpenSSL ChaCha20 优先、`irqbalance`、`watchcat`、`nlbwmon`、`banip` |
 | 外网兜底与运维 | `wireguard-tools` + `luci-proto-wireguard`、`luci-app-wol`（远程唤醒）、`ttyd`、`openssh-sftp-server`、`mtr`、`htop`、`nano`、`iperf3`、`tcpdump` |
 | USB 与存储 | 完整保留 USB3、UAS/存储驱动及 `ext4` / `exfat` / `vfat` 文件系统支持 |
-| 界面与菜单 | 默认 Argon 主题（保留 Bootstrap 备用），全量简体中文，保留完整「插件」「诊断」菜单 |
+| 界面与交互 | 默认 Argon 主题（保留 Bootstrap 备用），全量简体中文，支持状态页 DHCPv4 租约主机名编辑（并同步展示到 DHCPv6 / 自生成 IPv6 列表），保留完整「插件」「诊断」菜单 |
 | 系统调优 | `nf_conntrack_max=65536`、`tcp_timeout_established=1800`；出厂防失联默认 LAN `10.0.10.1`、时区 `Asia/Shanghai` 与国内 NTP |
 
 ## 编译与下载
 
 1. 进入 **Actions → PonWrt Builder → Run workflow**。
 2. 首次从精简版切换为完整版时，将 **Cache** 选为 **`重新编译`**；日常编译保持 **`使用缓存`**。
-3. **LuCI补丁**（旧版 DHCP 租约铅笔编辑）默认 **`跳过`**，防止与新版上游 `immortalwrt/luci` 冲突。
+3. **LuCI补丁**（状态页 DHCPv4 租约主机名编辑，已适配最新 `immortalwrt/luci`）默认 **`应用`**，如未来上游重构冲突可临时切为 **`跳过`**。
 4. 编译成功后在 **Releases** 下载 `.itb` 固件及 `sha256sums`、`config.buildinfo`。

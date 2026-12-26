@@ -23,10 +23,10 @@ on:
       LuCI补丁:
         type: choice
         required: false
-        default: 跳过
+        default: 应用
         options:
-          - 跳过
           - 应用
+          - 跳过
 
 env:
   REPO_URL: https://github.com/pbs05/ponwrt
@@ -41,7 +41,7 @@ env:
   # 使用缓存：恢复并保存；只读缓存：只恢复不上传；重新编译：从空缓存编译并保存；不使用缓存：全部关闭
   # 定时或外部触发没有选项，按“使用缓存”处理
   CACHE_MODE: ${{ inputs.Cache || '使用缓存' }}
-  APPLY_LUCI_PATCH: ${{ inputs['LuCI补丁'] || '跳过' }}
+  APPLY_LUCI_PATCH: ${{ inputs['LuCI补丁'] || '应用' }}
   # ccache 默认按编译器文件的修改时间判断编译器是否变化，工具链重新编译后会全部不命中，改为按版本判断
   CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
   CCACHE_MAXSIZE: 3G
