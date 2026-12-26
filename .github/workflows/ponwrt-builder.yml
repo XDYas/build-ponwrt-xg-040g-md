@@ -147,6 +147,27 @@ jobs:
     - name: Update feeds
       run: cd openwrt && ./scripts/feeds update -a
 
+    - name: Fix pon_userspace Rust toolchain include
+      run: |
+        # 上游 immortalwrt/packages 已于 2026-12-20 移除 lang/rust，迁移至核心 include/rust-package.mk
+        for mk in openwrt/feeds/pon_userspace/airoha-pon-daemons/Makefile openwrt/feeds/pon_userspace/airoha-ponctl/Makefile; do
+          [ -f "$mk" ] || continue
+          if grep -q 'feeds/packages/lang/rust/rust-package.mk' "$mk"; then
+            sed -i \
+              -e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
+              -e 's|include \$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|include $(INCLUDE_DIR)/rust-package.mk|' \
+              -e 's|\$(RUST_ARCH_DEPENDS)|$(RUST_PKG_DEPENDS)|g' \
+              "$mk"
+            echo "Patched $mk for core Rust toolchain"
+          fi
+        done
+        # airoha-pon-daemons 无 vendor tarball（依赖 aes/cmac crates），允许 cargo 按 Cargo.lock 在线拉取
+        DAEMON_MK=openwrt/feeds/pon_userspace/airoha-pon-daemons/Makefile
+        if [ -f "$DAEMON_MK" ] && ! grep -qE '^CARGO_PKG_ARGS|vendor' "$DAEMON_MK"; then
+          sed -i 's|^include \$(INCLUDE_DIR)/rust-package.mk$|include $(INCLUDE_DIR)/rust-package.mk\nCARGO_PKG_ARGS:=--locked|' "$DAEMON_MK"
+          echo "Enabled locked online crate fetch for $DAEMON_MK"
+        fi
+
     - name: Apply LuCI patches
       if: env.APPLY_LUCI_PATCH != '跳过'
       run: sh ./scripts/apply-feed-patches.sh openwrt/feeds/luci
@@ -214,7 +235,7 @@ jobs:
         cd openwrt
         HASH=$({
           git ls-tree -r HEAD -- tools toolchain
-          grep -E '^CONFIG_(TARGET|ARCH|CPU_TYPE|GCC|BINUTILS|MUSL|GLIBC|KERNEL_HEADERS|USE_MUSL|USE_GLIBC|LIBC|BIG_ENDIAN|SOFT_FLOAT|DEVEL|CCACHE)' .config | LC_ALL=C sort
+          grep -E '^CONFIG_(TARGET|ARCH|CPU_TYPE|GCC|BINUTILS|MUSL|GLIBC|KERNEL_HEADERS|USE_MUSL|USE_GLIBC|LIBC|BIG_ENDIAN|SOFT_FLOAT|DEVEL|CCACHE|RUST|USE_RUST)' .config | LC_ALL=C sort
         } | sha256sum | cut -c1-16)
         echo "key=openwrt-toolchain-an7581-${HASH}" >> "$GITHUB_OUTPUT"
 
