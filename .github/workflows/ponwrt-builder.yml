@@ -20,6 +20,13 @@ on:
           - 只读缓存
           - 重新编译
           - 不使用缓存
+      LuCI补丁:
+        type: choice
+        required: false
+        default: 应用
+        options:
+          - 应用
+          - 跳过
 
 env:
   REPO_URL: https://github.com/1018ji/ponwrt
@@ -34,6 +41,7 @@ env:
   # 使用缓存：恢复并保存；只读缓存：只恢复不上传；重新编译：从空缓存编译并保存；不使用缓存：全部关闭
   # 定时或外部触发没有选项，按“使用缓存”处理
   CACHE_MODE: ${{ inputs.Cache || '使用缓存' }}
+  APPLY_LUCI_PATCH: ${{ inputs['LuCI补丁'] || '应用' }}
   # ccache 默认按编译器文件的修改时间判断编译器是否变化，工具链重新编译后会全部不命中，改为按版本判断
   CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
   CCACHE_MAXSIZE: 3G
@@ -111,6 +119,7 @@ jobs:
       run: cd openwrt && ./scripts/feeds update -a
 
     - name: Apply LuCI patches
+      if: env.APPLY_LUCI_PATCH != '跳过'
       run: ./scripts/apply-feed-patches.sh openwrt/feeds/luci
 
     - name: Install feeds
@@ -151,25 +160,33 @@ jobs:
 
     - name: Setup SSH session
       if: ${{ github.event_name == 'workflow_dispatch' && inputs.SSH == '是' }}
-      uses: owenthereal/action-upterm@v2
-      with:
-        detached: true
-        limit-access-to-actor: true
+      run: |
+        mkdir -p ~/.ssh
+        chmod 700 ~/.ssh
+        curl -fsSL "https://github.com/${GITHUB_ACTOR}.keys" -o ~/.ssh/authorized_keys
+        [ -s ~/.ssh/authorized_keys ] || { echo "No SSH keys found for ${GITHUB_ACTOR}"; exit 1; }
+        chmod 600 ~/.ssh/authorized_keys
+        sudo systemctl start ssh
+        curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
+        chmod +x /tmp/cloudflared
+        /tmp/cloudflared tunnel --url ssh://localhost:22 --logfile /tmp/cloudflared.log >/dev/null 2>&1 &
+        for _ in $(seq 1 30); do
+          HOST=$(grep -oE '[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -1)
+          [ -n "$HOST" ] && break
+          sleep 1
+        done
+        [ -n "$HOST" ] || { cat /tmp/cloudflared.log; exit 1; }
+        echo "SSH: ssh -o ProxyCommand='cloudflared access ssh --hostname %h' ${USER}@${HOST}"
 
-    # 工具链缓存：key 由 tools / toolchain / include 等源码和工具链相关配置算出，只接受完全匹配，源码一变就重新编译
-    - name: Compute toolchain cache key
-      id: toolchain
-      if: env.CACHE_MODE != '不使用缓存'
+    - name: Compute toolchain hash
+      id: toolchain-key
       run: |
         cd openwrt
-        BOARD=$(sed -n 's/^CONFIG_TARGET_BOARD="\(.*\)"$/\1/p' .config)
-        SUBTARGET=$(sed -n 's/^CONFIG_TARGET_SUBTARGET="\(.*\)"$/\1/p' .config)
         HASH=$({
-          git rev-parse HEAD:tools HEAD:toolchain HEAD:include HEAD:rules.mk "HEAD:target/linux/$BOARD/Makefile"
-          git rev-parse "HEAD:target/linux/$BOARD/$SUBTARGET/target.mk" 2>/dev/null || true
-          grep -E '^CONFIG_(ARCH|TARGET_ARCH_PACKAGES|CPU_TYPE|TARGET_OPTIMIZATION|EXTRA_OPTIMIZATION|SOFT_FLOAT|GCC_|BINUTILS_|LIBC|MUSL|GLIBC|TOOLCHAIN|EXTERNAL_TOOLCHAIN|USE_|CCACHE|DEVEL|INSTALL_|GDB|SSP_|BUILD_NLS)' .config
+          git ls-tree -r HEAD -- tools toolchain
+          grep -E '^CONFIG_(TARGET|ARCH|CPU_TYPE|GCC|BINUTILS|MUSL|GLIBC|KERNEL_HEADERS|USE_MUSL|USE_GLIBC|LIBC|BIG_ENDIAN|SOFT_FLOAT|DEVEL|CCACHE)' .config | LC_ALL=C sort
         } | sha256sum | cut -c1-16)
-        echo "key=openwrt-toolchain-an7581-$HASH" >> "$GITHUB_OUTPUT"
+        echo "key=openwrt-toolchain-an7581-${HASH}" >> "$GITHUB_OUTPUT"
 
     - name: Restore toolchain cache
       id: toolchain-cache
@@ -178,41 +195,27 @@ jobs:
       with:
         path: |
           /workdir/openwrt/staging_dir/host
+          /workdir/openwrt/staging_dir/hostpkg
           /workdir/openwrt/staging_dir/toolchain-*
-          /workdir/openwrt/build_dir/host
-          /workdir/openwrt/build_dir/toolchain-*
-        key: ${{ steps.toolchain.outputs.key }}
+        key: ${{ steps.toolchain-key.outputs.key }}
 
-    - name: Compile tools and toolchain
+    - name: Build tools and toolchain
       id: toolchain-build
-      env:
-        CACHE_HIT: ${{ steps.toolchain-cache.outputs.cache-hit }}
+      if: steps.toolchain-cache.outputs.cache-hit != 'true'
       run: |
         cd openwrt
-        # 恢复的文件统一刷新为当前时间，避免比本次新生成的 .config 等文件旧而触发重新编译
-        if [ "$CACHE_HIT" = "true" ]; then
-          find staging_dir/host staging_dir/toolchain-* build_dir/host build_dir/toolchain-* -exec touch -h -d "@$(date +%s)" {} +
-        fi
-        make -j$(nproc) tools/install toolchain/install || make -j1 V=s tools/install toolchain/install
+        make tools/compile -j$(nproc) || make tools/compile -j1 V=s
+        make toolchain/compile -j$(nproc) || make toolchain/compile -j1 V=s
 
-    - name: Remove stale toolchain cache
-      if: steps.toolchain-build.outcome == 'success' && env.CACHE_MODE == '重新编译'
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: gh cache delete "${{ steps.toolchain.outputs.key }}" || true
-
-    # 工具链编译完立即保存，后面固件编译失败或取消也不影响
     - name: Save toolchain cache
-      if: steps.toolchain-build.outcome == 'success' && (env.CACHE_MODE == '重新编译' || (env.CACHE_MODE == '使用缓存' && steps.toolchain-cache.outputs.cache-hit != 'true'))
+      if: (env.CACHE_MODE == '使用缓存' || env.CACHE_MODE == '重新编译') && steps.toolchain-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
         path: |
           /workdir/openwrt/staging_dir/host
+          /workdir/openwrt/staging_dir/hostpkg
           /workdir/openwrt/staging_dir/toolchain-*
-          /workdir/openwrt/build_dir/host
-          /workdir/openwrt/build_dir/toolchain-*
-        key: ${{ steps.toolchain.outputs.key }}
+        key: ${{ steps.toolchain-key.outputs.key }}
 
     - name: Compile the firmware
       id: compile
@@ -287,6 +290,18 @@ jobs:
         git fetch -q "$IMMORTALWRT_URL" master:refs/remotes/upstream/immortalwrt
         git fetch -q "$PONWRT_URL" master:refs/remotes/upstream/ponwrt
         {
+          echo "### 固件产物"
+          echo "| 文件 | 大小 |"
+          echo "| --- | --- |"
+          for F in bin/targets/airoha/an7581/*.itb; do
+            echo "| \`$(basename "$F")\` | $(du -h "$F" | cut -f1) |"
+          done
+          echo ""
+          echo "### 内置 LuCI 插件"
+          APPS=$(grep -oE '^CONFIG_PACKAGE_luci-app-[^=]+=y' .config | sed 's/^CONFIG_PACKAGE_//; s/=y$//' | sort | paste -sd ', ' -)
+          echo "${APPS:-无}"
+          echo ""
+          echo "### 源码版本"
           echo "| 项目 | Commit |"
           echo "| --- | --- |"
           echo "| 源码 | $(git rev-parse HEAD) |"

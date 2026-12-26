@@ -1,0 +1,40 @@
+#!/bin/sh
+# 出厂/重置防失联默认配置（仅在出厂默认值状态下修改，保留配置升级时绝不覆盖现网设置）
+
+# 1. 出厂默认 LAN IP 改为 10.0.10.1（防重置刷机失联）
+if [ "$(uci -q get network.lan.ipaddr)" = "192.168.1.1" ]; then
+	uci set network.lan.ipaddr='10.0.10.1'
+	uci commit network
+fi
+
+# 2. 开启多核软中断包导向（幂等）
+if [ -z "$(uci -q get network.globals.packet_steering)" ]; then
+	uci set network.globals.packet_steering='1'
+	uci commit network
+fi
+
+# 3. 启用 irqbalance 将网卡中断均衡到多核（幂等）
+if uci -q get irqbalance.irqbalance >/dev/null 2>&1; then
+	if [ "$(uci -q get irqbalance.irqbalance.enabled)" != "1" ]; then
+		uci set irqbalance.irqbalance.enabled='1'
+		uci commit irqbalance
+	fi
+fi
+
+# 4. 出厂主机名、时区与国内 NTP 源（仅出厂默认主机名时应用）
+cur_host="$(uci -q get system.@system[0].hostname)"
+case "$cur_host" in
+	OpenWrt|ImmortalWrt|PonWrt|"")
+		uci set system.@system[0].hostname='Nokia'
+		uci set system.@system[0].timezone='CST-8'
+		uci set system.@system[0].zonename='Asia/Shanghai'
+		uci -q delete system.ntp.server
+		uci add_list system.ntp.server='ntp.aliyun.com'
+		uci add_list system.ntp.server='ntp.tencent.com'
+		uci add_list system.ntp.server='cn.pool.ntp.org'
+		uci add_list system.ntp.server='ntp.ntsc.ac.cn'
+		uci commit system
+		;;
+esac
+
+exit 0
