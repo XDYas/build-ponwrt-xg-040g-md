@@ -29,3 +29,13 @@ if old not in data:
 with open(path, 'w') as f:
     f.write(data.replace(old, new))
 PY
+
+# fw4 flowtable: exclude shunt policy-marked flows (high byte != 0) from offload
+# Keeps 100% Airoha AN7581 HW offload for domestic/direct flows while preventing proxy conntrack stalls
+FW4_RULESET=$(find package -path '*/firewall4/files/usr/share/firewall4/templates/ruleset.uc' -print -quit)
+[ -n "$FW4_RULESET" ] || { echo "ERROR: firewall4 ruleset.uc not found"; exit 1; }
+if grep -qF 'meta l4proto { tcp, udp } flow offload @ft;' "$FW4_RULESET"; then
+  sed -i 's|meta l4proto { tcp, udp } flow offload @ft;|meta mark \& 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;|g' "$FW4_RULESET"
+  grep -qF 'meta mark & 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;' "$FW4_RULESET" || exit 1
+  echo "Patched $FW4_RULESET to skip flowtable offload for shunt-marked flows"
+fi

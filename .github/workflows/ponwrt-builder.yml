@@ -145,7 +145,11 @@ jobs:
         $GITHUB_WORKSPACE/$DIY_P1_SH
 
     - name: Update feeds
-      run: cd openwrt && ./scripts/feeds update -a
+      run: |
+        cd openwrt
+        ./scripts/feeds update -a
+        # 使用 package/luci-app-mosdns 自带的补丁版 mosdns v5，移除 feeds/packages 同名包避免冲突
+        rm -rf feeds/packages/net/mosdns
 
     - name: Fix pon_userspace Rust toolchain include
       run: |
@@ -179,6 +183,7 @@ jobs:
       run: |
         [ -e files ] && mv files openwrt/files
         [ -d openwrt/files/sbin ] && chmod +x openwrt/files/sbin/*
+        [ -d openwrt/files/usr/sbin ] && chmod +x openwrt/files/usr/sbin/*
         [ -e $CONFIG_FILE ] && mv $CONFIG_FILE openwrt/.config
         chmod +x $DIY_P2_SH
         cd openwrt
