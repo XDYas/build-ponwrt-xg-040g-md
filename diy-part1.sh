@@ -16,3 +16,7 @@
 # Add MosDNS v5 (patched mosdns + luci-app-mosdns + geo2txt)
 rm -rf package/luci-app-mosdns
 git clone --depth=1 -b v5 https://github.com/sbwml/luci-app-mosdns.git package/luci-app-mosdns
+
+# Add nftables-based Internet Time Control (zero kernel module, Linux 6.18 native)
+rm -rf package/luci-app-timecontrol
+git clone --depth=1 https://github.com/sirpdboy/luci-app-timecontrol.git package/luci-app-timecontrol
