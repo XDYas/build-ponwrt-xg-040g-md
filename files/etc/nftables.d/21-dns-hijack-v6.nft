@@ -1,0 +1,7 @@
+## 外发 DNS 劫持（IPv6 版，随 fw4 加载）
+## 排除链路本地、组播，以及旁路由雅典娜 MAC (dc:d8:7c:55:51:97)，防止代理引导 DNS 回环。
+chain dns_hijack6 {
+	type nat hook prerouting priority dstnat; policy accept;
+	iifname "br-lan" ether saddr != dc:d8:7c:55:51:97 ip6 daddr != { fe80::/10, ff00::/8 } udp dport 53 redirect to :53
+	iifname "br-lan" ether saddr != dc:d8:7c:55:51:97 ip6 daddr != { fe80::/10, ff00::/8 } tcp dport 53 redirect to :53
+}

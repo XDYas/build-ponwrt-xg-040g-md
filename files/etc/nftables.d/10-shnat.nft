@@ -1,0 +1,6 @@
+## shunt 策略流量的 SNAT（由 fw4 reload 自动加载，重启不丢）
+## 匹配所有 shunt 策略标记位（0x01/0x02/0x03...），不影响 LAN 内部互访。
+chain shnat_post {
+	type nat hook postrouting priority srcnat; policy accept;
+	meta mark & 0xff000000 != 0 ip saddr 10.0.10.0/24 oifname "br-lan" masquerade
+}

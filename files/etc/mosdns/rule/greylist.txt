@@ -1,0 +1,13 @@
+domain:bbs.imoutolove.me
+domain:p.inari.site
+domain:nextcloud.com
+domain:p.sda1.dev
+domain:gofile.io
+domain:artgravia.com
+domain:showartx.net
+domain:leeheeexpress.org
+domain:1024terabox.com
+domain:venice.ai
+domain:gvt2.com
+domain:goog
+domain:googleapis.cn

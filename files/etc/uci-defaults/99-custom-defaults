@@ -48,4 +48,14 @@ if [ "$(uci -q get watchcat.@watchcat[0].pinghosts)" = "8.8.8.8" ]; then
 	uci commit watchcat
 fi
 
+# 6. 确保 timecontrol 日志文件存在，并在空白定时任务时预置代理熔断守护与大陆 IP 同步
+touch /var/log/timecontrol.log
+if [ ! -s /etc/crontabs/root ]; then
+	cat > /etc/crontabs/root <<'EOF'
+* * * * * /usr/sbin/proxy-watchdog.sh
+23 4 * * 1 /usr/sbin/shunt-sync-cn.sh >/dev/null 2>&1
+EOF
+fi
+
+
 exit 0

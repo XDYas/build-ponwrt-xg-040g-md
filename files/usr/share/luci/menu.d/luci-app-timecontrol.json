@@ -1,0 +1,42 @@
+{
+	"admin/control": {
+		"title": "Control",
+		"order": 44,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/control/timecontrol": {
+		"title": "Time Control",
+		"order": 10,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-timecontrol" ],
+			"uci": { "timecontrol": true }
+		}
+	},
+	"admin/control/timecontrol/basic": {
+		"title": "Time Control",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "timecontrol/basic"
+		},
+		"depends": {
+			"acl": [ "luci-app-timecontrol" ]
+		}
+	},
+	"admin/control/timecontrol/log": {
+		"title": "Log",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "timecontrol/log"
+		},
+		"depends": {
+			"acl": [ "luci-app-timecontrol" ]
+		}
+	}
+}

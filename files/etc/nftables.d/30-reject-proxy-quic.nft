@@ -1,0 +1,5 @@
+## 对命中 shunt 代理标记的流量拒绝 UDP 443（QUIC），强制应用毫秒级回落至 TCP HTTP/2
+chain reject_proxy_quic {
+	type filter hook forward priority filter - 5; policy accept;
+	iifname "br-lan" ip saddr != 10.0.10.2 meta mark & 0xff000000 != 0 udp dport 443 counter reject with icmpx type port-unreachable
+}

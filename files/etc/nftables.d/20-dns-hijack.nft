@@ -1,0 +1,7 @@
+## 外发 DNS 劫持（IPv4 版，随 fw4 加载）
+## 将客户端发往外部明文 53 端口的查询重定向到本机 dnsmasq -> MosDNS v5，排除 .1(本机) 与 .2(雅典娜旁路由)。
+chain dns_hijack {
+	type nat hook prerouting priority dstnat; policy accept;
+	iifname "br-lan" ip saddr 10.0.10.0/24 ip saddr != 10.0.10.1 ip saddr != 10.0.10.2 ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } udp dport 53 redirect to :53
+	iifname "br-lan" ip saddr 10.0.10.0/24 ip saddr != 10.0.10.1 ip saddr != 10.0.10.2 ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 53 redirect to :53
+}

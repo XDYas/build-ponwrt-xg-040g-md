@@ -1,0 +1,33 @@
+{
+	"luci-app-timecontrol": {
+		"description": "Grant UCI and file access for luci-app-timecontrol",
+		"read": {
+			"uci": [ "timecontrol" ],
+			"file": {
+				"/bin/ps": [ "exec" ],
+				"/usr/libexec/timecontrol-call": [ "exec" ],
+				"/var/log/timecontrol.log": [ "read" ],
+				"/etc/init.d/timecontrol": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec", "list", "stat", "read" ],
+				"luci-rpc": [ "getHostHints" ],
+				"uci": [ "get", "changes", "configs" ],
+				"timecontrol": [ "*" ]
+			}
+		},
+		"write": {
+			"uci": [ "timecontrol" ],
+			"file": {
+				"/usr/libexec/timecontrol-call": [ "exec" ],
+				"/var/log/timecontrol.log": [ "write" ],
+				"/etc/init.d/timecontrol": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec", "write" ],
+				"uci": [ "add", "apply", "commit", "confirm", "delete", "order", "rename", "revert", "set" ],
+				"timecontrol": [ "*" ]
+			}
+		}
+	}
+}
