@@ -32,10 +32,24 @@ PY
 
 # fw4 flowtable: exclude shunt policy-marked flows (high byte != 0) from offload
 # Keeps 100% Airoha AN7581 HW offload for domestic/direct flows while preventing proxy conntrack stalls
-FW4_RULESET=$(find package -path '*/firewall4/files/usr/share/firewall4/templates/ruleset.uc' -print -quit)
-[ -n "$FW4_RULESET" ] || { echo "ERROR: firewall4 ruleset.uc not found"; exit 1; }
-if grep -qF 'meta l4proto { tcp, udp } flow offload @ft;' "$FW4_RULESET"; then
-  sed -i 's|meta l4proto { tcp, udp } flow offload @ft;|meta mark \& 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;|g' "$FW4_RULESET"
-  grep -qF 'meta mark & 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;' "$FW4_RULESET" || exit 1
-  echo "Patched $FW4_RULESET to skip flowtable offload for shunt-marked flows"
+FW4_MK=package/network/config/firewall4/Makefile
+[ -f "$FW4_MK" ] || { echo "ERROR: $FW4_MK not found"; exit 1; }
+if ! grep -q '0xff000000' "$FW4_MK"; then
+  python3 - "$FW4_MK" <<'PY' || exit 1
+import sys
+path = sys.argv[1]
+with open(path, 'r', encoding='utf-8') as f:
+    data = f.read()
+old = '\t$(CP) -a $(PKG_BUILD_DIR)/root/* $(1)/\n'
+new = (
+    '\t$(CP) -a $(PKG_BUILD_DIR)/root/* $(1)/\n'
+    '\t$(SED) \'s|meta l4proto { tcp, udp } flow offload @ft;|meta mark \\& 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;|g\' $(1)/usr/share/firewall4/templates/ruleset.uc\n'
+    '\tgrep -qF \'meta mark & 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @ft;\' $(1)/usr/share/firewall4/templates/ruleset.uc\n'
+)
+if old not in data:
+    raise SystemExit(f'install marker not found in {path}')
+with open(path, 'w', encoding='utf-8') as f:
+    f.write(data.replace(old, new, 1))
+PY
+  echo "Patched $FW4_MK to exclude shunt-marked flows from flowtable offload"
 fi
