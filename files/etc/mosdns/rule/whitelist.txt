@@ -1,0 +1,25 @@
+# MosDNS 直连白名单：连接至 Windows (Phone Link) / Microsoft 基础服务 / 三星 / OPPO / Apple
+domain:service.signalr.net
+domain:wns.windows.com
+domain:notify.windows.com
+domain:windows.com
+domain:windowsupdate.com
+domain:microsoft.com
+domain:microsoftonline.com
+domain:live.com
+domain:msedge.net
+domain:msftconnecttest.com
+domain:msftncsi.com
+domain:msn.com
+domain:trafficmanager.net
+domain:azureedge.net
+domain:skype.com
+domain:samsungmobile.com
+domain:samsungcloud.com
+domain:samsung.com
+domain:samsungqbe.com
+domain:heytapmobile.com
+domain:heytapdl.com
+domain:apple.com
+domain:icloud.com
+domain:mzstatic.com
