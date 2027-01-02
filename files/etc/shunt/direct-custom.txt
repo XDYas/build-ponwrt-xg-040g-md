@@ -1,0 +1,47 @@
+# 用户自定义直连白名单（由 /usr/sbin/shunt-sync-cn.sh 自动合并进 MosDNS whitelist 与 shunt direct-domains）
+# 支持格式：裸域名（自动对子域生效）、domain:xxx、full:xxx；# 开头为注释
+
+# === 连接至 Windows (Phone Link) / Microsoft 基础服务与系统更新 ===
+service.signalr.net
+wns.windows.com
+notify.windows.com
+windows.com
+windowsupdate.com
+microsoft.com
+microsoftonline.com
+live.com
+msedge.net
+msftconnecttest.com
+msftncsi.com
+msn.com
+trafficmanager.net
+azureedge.net
+skype.com
+
+# === 三星 / OPPO 互联与推送 ===
+samsungmobile.com
+samsungcloud.com
+samsung.com
+samsungqbe.com
+heytapmobile.com
+heytapdl.com
+
+# === Steam / 游戏下载 CDN（不影响 store.steampowered.com / steamcommunity.com 代理） ===
+steamcontent.com
+steamserver.net
+
+# === Apple / iCloud ===
+apple.com
+icloud.com
+mzstatic.com
+
+# === 驱动下载 / 远程桌面 P2P / 时间与证书校验 ===
+download.nvidia.com
+todesk.com
+oray.com
+parsec.app
+tailscale.com
+pool.ntp.org
+digicert.com
+sectigo.com
+letsencrypt.org
