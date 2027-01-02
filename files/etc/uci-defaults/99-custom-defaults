@@ -53,7 +53,8 @@ touch /var/log/timecontrol.log
 if [ ! -s /etc/crontabs/root ]; then
 	cat > /etc/crontabs/root <<'EOF'
 * * * * * /usr/sbin/proxy-watchdog.sh
-23 4 * * 1 /usr/sbin/shunt-sync-cn.sh >/dev/null 2>&1
+0 2 * * * /usr/share/mosdns/mosdns.uc update
+15 2 * * * /usr/sbin/shunt-sync-cn.sh >/dev/null 2>&1
 EOF
 fi
 
